@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: ndr-rescue
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - {key: ENABLE_EVAL, value: "1"}
+      - {key: OPS_PASSWORD, sync: false}
+      - {key: TMS_API_KEY, sync: false}
+      - {key: TMS_BASE_URL, value: "https://em6eedf3kv.ap-south-1.awsapprunner.com"}

@@ -1,0 +1,22 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NDR ops console</title>
+<style>body{font:14px system-ui;margin:12px;color:#111}#m b{display:inline-block;margin-right:18px}main{display:flex;gap:16px;flex-wrap:wrap}section{flex:1;min-width:300px}table{width:100%;border-collapse:collapse}td{border-bottom:1px solid #ddd;padding:5px;cursor:pointer}.customer{background:#dcf8c6}#d div{padding:5px;border-bottom:1px solid #eee}small{color:#666}</style>
+<h2>NDR rescue: ops console</h2><p id="m"></p>
+<p>State <select id="fs"><option value="">all</option><option>open</option><option>handoff</option><option>resolved</option><option>closed</option><option>opted_out</option></select>
+Reason <select id="fr"><option value="">all</option></select> | New demo NDR <select id="dr"></select> <select id="dl"><option>en</option><option>hinglish</option><option>hi</option><option>ta</option></select> <button id="demo">Create</button></p>
+<main><section><table id="list"></table></section><section><p><button id="take">Take over / release</button> <a id="link" target="_blank">customer chat</a></p><div id="d"></div><p><input id="t" placeholder="Reply as desk"> <button id="send">Send</button></p></section></main>
+<script>
+const $=id=>document.getElementById(id),el=(tag,text,cls)=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e};
+for(const r of ['CUSTOMER_NOT_REACHABLE','ADDRESS_ISSUE','FUTURE_DELIVERY_REQUESTED','CUSTOMER_REFUSED','COD_NOT_READY']){fr.append(el('option',r));dr.append(el('option',r))}
+let all=[],sel;
+const post=(u,b)=>fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(async r=>{if(!r.ok)alert((await r.json()).error);load()});
+async function load(){const j=await(await fetch('/api/ops')).json();all=j.conversations;
+$('m').replaceChildren(...Object.entries(j.metrics).map(([k,v])=>el('b',k.replaceAll('_',' ')+': '+v)));draw()}
+function draw(){$('list').replaceChildren(...all.filter(c=>(!fs.value||c.state==fs.value)&&(!fr.value||c.reason==fr.value)).slice(0,200).map(c=>{const r=el('tr','');for(const v of [c.awb,c.brand,c.reason,c.state+(c.human?' (desk)':''),c.outcome||''])r.append(el('td',v));r.onclick=()=>{sel=c.id;draw()};return r}));
+const c=all.find(c=>c.id==sel);if(!c)return;$('link').href='/chat?c='+c.id;
+$('d').replaceChildren(...c.timeline.map(e=>{const d=el('div','',e.kind);d.append(el('small',new Date(e.t*1000).toLocaleString()+' · '+e.kind+' '),el('span',e.text));return d}))}
+fs.onchange=fr.onchange=draw;
+take.onclick=()=>{const c=all.find(c=>c.id==sel);if(c)post('/api/ops/'+sel,{human:!c.human})};
+send.onclick=()=>{if(sel&&t.value){post('/api/ops/'+sel,{text:t.value});t.value=''}};
+demo.onclick=()=>post('/api/demo',{reason_code:dr.value,language:dl.value});
+load();setInterval(load,5000);
+</script>
